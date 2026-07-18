@@ -73,6 +73,22 @@
 <div class="wrap">
   <div class="hero">
     <div class="badge">🤖 IA 100% automatizada &nbsp;•&nbsp; <b>zero estoque</b> &nbsp;•&nbsp; <b>vende enquanto você dorme</b></div>
+
+  <div id="authbar" style="position:fixed;top:14px;right:18px;z-index:50;display:flex;gap:8px;align-items:center">
+    <button onclick="showAuth()" style="background:var(--glass);border:1px solid var(--stroke);color:var(--txt);padding:9px 16px;border-radius:10px;font-weight:600;cursor:pointer">Entrar / Criar</button>
+    <span id="userbadge" style="display:none;align-items:center;gap:8px;color:var(--txt);font-size:14px"></span>
+  </div>
+  <div id="authmodal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(5,5,15,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center">
+    <div style="background:#0d0d22;border:1px solid var(--stroke);border-radius:18px;padding:30px;width:min(380px,92vw)">
+      <h3 style="margin-bottom:14px">Acesso LISTO AI</h3>
+      <input id="aemail" placeholder="seu@email.com" style="width:100%;margin-bottom:10px;padding:12px;border-radius:10px;background:rgba(0,0,0,.4);border:1px solid var(--stroke);color:#fff">
+      <input id="apw" type="password" placeholder="senha (4+)" style="width:100%;margin-bottom:14px;padding:12px;border-radius:10px;background:rgba(0,0,0,.4);border:1px solid var(--stroke);color:#fff">
+      <button onclick="doAuth('register')" style="width:100%;padding:12px;margin-bottom:8px;border:none;border-radius:10px;background:linear-gradient(100deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer">Criar conta grátis</button>
+      <button onclick="doAuth('login')" style="width:100%;padding:12px;border:1px solid var(--stroke);border-radius:10px;background:transparent;color:var(--txt);cursor:pointer">Já tenho conta</button>
+      <button onclick="hideAuth()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--mut);cursor:pointer">fechar</button>
+      <div id="amsg" style="margin-top:10px;color:var(--accent3);font-size:13px"></div>
+    </div>
+  </div>
     <h1>Vire <span class="g">listagens que vendem</span><br>em 10 segundos</h1>
     <p class="sub">Cole a foto ou descreva seu produto. A LISTO AI gera título otimizado por SEO, descrição persuasiva e 14 tags prontas para Etsy, Mercado Livre, Amazon e Shopify.</p>
     <a class="cta" href="#demo">⚡ Testar grátis agora</a>
@@ -148,9 +164,9 @@
     <h2>Planos</h2>
     <p class="lead">Comece grátis. Evolua conforme vende.</p>
     <div class="prices">
-      <div class="plan"><h3>Grátis</h3><div class="p">R$0</div><ul><li>5 listagens/mês</li><li>1 marketplace</li><li>Motor local IA</li></ul><a href="#demo">Começar</a></div>
-      <div class="plan pop"><h3>Pro</h3><div class="p">R$49<small>/mês</small></div><ul><li>300 listagens/mês</li><li>Todos marketplaces</li><li>Multi-idioma</li><li>Score SEO avançado</li></ul><a href="#">Assinar</a></div>
-      <div class="plan"><h3>Business</h3><div class="p">R$149<small>/mês</small></div><ul><li>Ilimitado</li><li>API + bulk</li><li>Imagem por IA</li><li>White-label</li></ul><a href="#">Assinar</a></div>
+      <div class="plan"><h3>Grátis</h3><div class="p">R$0</div><ul><li>5 listagens/mês</li><li>1 marketplace</li><li>Motor local IA</li></ul><a href="#demo" onclick="if(!TOKEN){showAuth();return true;}">Começar</a></div>
+      <div class="plan pop"><h3>Pro</h3><div class="p">R$49<small>/mês</small></div><ul><li>300 listagens/mês</li><li>Todos marketplaces</li><li>Multi-idioma</li><li>Score SEO avançado</li></ul><a href="#" onclick="upgrade('pro','mercadopago');return false;">Assinar (teste)</a></div>
+      <div class="plan"><h3>Business</h3><div class="p">R$149<small>/mês</small></div><ul><li>Ilimitado</li><li>API + bulk</li><li>Imagem por IA</li><li>White-label</li></ul><a href="#" onclick="upgrade('business','stripe');return false;">Assinar (teste)</a></div>
     </div>
   </section>
 
@@ -172,23 +188,63 @@ for(let i=0;i<260;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(Math.rand
 sc.add(g);const ren=new THREE.WebGLRenderer({canvas:c,alpha:true});
 (function loop(){requestAnimationFrame(loop);g.rotation.y+=0.0009;g.rotation.x+=0.0004;ren.render(sc,cam);})();
 
+// ---- AUTH ----
+let TOKEN = localStorage.getItem('listo_token') || '';
+function showAuth(){document.getElementById('authmodal').style.display='flex';}
+function hideAuth(){document.getElementById('authmodal').style.display='none';}
+async function doAuth(mode){
+  const email=document.getElementById('aemail').value.trim();
+  const pw=document.getElementById('apw').value;
+  const msg=document.getElementById('amsg');
+  if(!email||pw.length<4){msg.textContent='Preencha email e senha (4+).';return;}
+  try{
+    const r=await fetch('/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+    const d=await r.json();
+    if(d.token){TOKEN=d.token;localStorage.setItem('listo_token',TOKEN);msg.style.color='#19e3ff';msg.textContent='✓ '+mode+' ok! Plano: '+d.plan;updateUser();setTimeout(hideAuth,900);}
+    else{msg.textContent='⚠ '+(d.error||'erro');}
+  }catch(e){msg.textContent='Erro: '+e;}
+}
+function authHeaders(){return TOKEN?{'Content-Type':'application/json','Authorization':'Bearer '+TOKEN}:{'Content-Type':'application/json'};}
+function updateUser(){
+  const b=document.getElementById('userbadge');
+  if(!TOKEN){b.style.display='none';document.querySelector('#authbar button').style.display='inline-block';return;}
+  fetch('/api/me',{headers:authHeaders()}).then(r=>r.json()).then(d=>{
+    if(d.email){b.style.display='flex';b.innerHTML='👤 '+d.email+' · <b>'+d.plan+'</b> <button onclick="logout()" style="background:var(--stroke);border:none;color:#fff;padding:5px 10px;border-radius:8px;cursor:pointer">sair</button>';
+      document.querySelector('#authbar button').style.display='none';}
+  }).catch(()=>{});
+}
+function logout(){TOKEN='';localStorage.removeItem('listo_token');updateUser();}
+updateUser();
+
 // ---- gerador ----
 const btn=document.getElementById('gen');const res=document.getElementById('result');
 btn.onclick=async()=>{
+  if(!TOKEN){showAuth();return;}
   btn.disabled=true;btn.textContent='Gerando...';
   const payload={product:product.value,description:description.value,marketplace:marketplace.value,lang:lang.value};
   try{
-    const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const r=await fetch('/api/generate',{method:'POST',headers:authHeaders(),body:JSON.stringify(payload)});
     const d=await r.json();
+    if(d.error && (r.status===401)){showAuth();return;}
+    if(d.error){document.getElementById('amsg')&&(document.getElementById('amsg').textContent=d.error);alert(d.error + (d.upgrade?' -> faça upgrade p/ '+d.upgrade:''));btn.disabled=false;btn.textContent='🚀 Gerar listagem com IA';return;}
     document.getElementById('r-title').textContent=d.title;
     document.getElementById('r-desc').textContent=d.description;
-    document.getElementById('r-engine').textContent=d.engine+' • '+d.ms+'ms'+(d.seo_score?' • SEO '+d.seo_score:'');
+    document.getElementById('r-engine').textContent=d.engine+' • '+d.ms+'ms • uso '+d.usage+(d.seo_score?' • SEO '+d.seo_score:'');
     document.getElementById('score').textContent='SEO '+d.seo_score;
     document.getElementById('r-tags').innerHTML=d.tags.map(t=>'<span>'+t+'</span>').join('');
     res.style.display='block';
   }catch(e){alert('Erro: '+e);}
   btn.disabled=false;btn.textContent='🚀 Gerar listagem com IA';
 };
+
+// ---- upgrade ----
+async function upgrade(plan,method){
+  if(!TOKEN){showAuth();return;}
+  const r=await fetch('/api/checkout',{method:'POST',headers:authHeaders(),body:JSON.stringify({plan,method})});
+  const d=await r.json();
+  alert((d.status==='simulated_success'?'✓ Plano '+plan+' ativado (MODO TESTE, R$0 cobrado). ':'')+(d.note||d.error||''));
+  updateUser();
+}
 </script>
 </body>
 </html>

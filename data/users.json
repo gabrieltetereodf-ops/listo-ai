@@ -1,0 +1,14 @@
+{
+  "41fb929ca0564a809a326d77eb9ba777": {
+    "email": "vendedor@teste.com",
+    "pw": "54dec830c288961e96b5a611d3e3a709135a8ac320c339e58079e806afd0eafe",
+    "plan": "pro",
+    "created": "2026-07-18"
+  },
+  "15d23bcb794649cd836eccff4e095d6a": {
+    "email": "free2@t.com",
+    "pw": "54dec830c288961e96b5a611d3e3a709135a8ac320c339e58079e806afd0eafe",
+    "plan": "free",
+    "created": "2026-07-18"
+  }
+}

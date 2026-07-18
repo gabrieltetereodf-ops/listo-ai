@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {
+      "date": "2026-07-18",
+      "ok": true,
+      "note": "OK artigo -> content/2026-07-18-camisa-time.md\nOK 3 pins -> content/pins.csv\nTitulo: Camisa Time: guia definitivo para vender mais"
+    }
+  ],
+  "articles": 1,
+  "pins": 3
+}
