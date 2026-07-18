@@ -177,6 +177,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="config.js"></script>
 <script>
 // ---- fundo 3D (particulas glow) ----
 const c=document.getElementById('bg');const r=()=>{c.width=innerWidth;c.height=innerHeight};
@@ -198,7 +199,7 @@ async function doAuth(mode){
   const msg=document.getElementById('amsg');
   if(!email||pw.length<4){msg.textContent='Preencha email e senha (4+).';return;}
   try{
-    const r=await fetch('/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
+    const r=await fetch(LISTO_API+'/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});
     const d=await r.json();
     if(d.token){TOKEN=d.token;localStorage.setItem('listo_token',TOKEN);msg.style.color='#19e3ff';msg.textContent='✓ '+mode+' ok! Plano: '+d.plan;updateUser();setTimeout(hideAuth,900);}
     else{msg.textContent='⚠ '+(d.error||'erro');}
@@ -208,7 +209,7 @@ function authHeaders(){return TOKEN?{'Content-Type':'application/json','Authoriz
 function updateUser(){
   const b=document.getElementById('userbadge');
   if(!TOKEN){b.style.display='none';document.querySelector('#authbar button').style.display='inline-block';return;}
-  fetch('/api/me',{headers:authHeaders()}).then(r=>r.json()).then(d=>{
+  fetch(LISTO_API+'/api/me',{headers:authHeaders()}).then(r=>r.json()).then(d=>{
     if(d.email){b.style.display='flex';b.innerHTML='👤 '+d.email+' · <b>'+d.plan+'</b> <button onclick="logout()" style="background:var(--stroke);border:none;color:#fff;padding:5px 10px;border-radius:8px;cursor:pointer">sair</button>';
       document.querySelector('#authbar button').style.display='none';}
   }).catch(()=>{});
@@ -223,7 +224,7 @@ btn.onclick=async()=>{
   btn.disabled=true;btn.textContent='Gerando...';
   const payload={product:product.value,description:description.value,marketplace:marketplace.value,lang:lang.value};
   try{
-    const r=await fetch('/api/generate',{method:'POST',headers:authHeaders(),body:JSON.stringify(payload)});
+    const r=await fetch(LISTO_API+'/api/generate',{method:'POST',headers:authHeaders(),body:JSON.stringify(payload)});
     const d=await r.json();
     if(d.error && (r.status===401)){showAuth();return;}
     if(d.error){document.getElementById('amsg')&&(document.getElementById('amsg').textContent=d.error);alert(d.error + (d.upgrade?' -> faça upgrade p/ '+d.upgrade:''));btn.disabled=false;btn.textContent='🚀 Gerar listagem com IA';return;}
@@ -240,7 +241,7 @@ btn.onclick=async()=>{
 // ---- upgrade ----
 async function upgrade(plan,method){
   if(!TOKEN){showAuth();return;}
-  const r=await fetch('/api/checkout',{method:'POST',headers:authHeaders(),body:JSON.stringify({plan,method})});
+  const r=await fetch(LISTO_API+'/api/checkout',{method:'POST',headers:authHeaders(),body:JSON.stringify({plan,method})});
   const d=await r.json();
   alert((d.status==='simulated_success'?'✓ Plano '+plan+' ativado (MODO TESTE, R$0 cobrado). ':'')+(d.note||d.error||''));
   updateUser();
