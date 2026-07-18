@@ -57,7 +57,7 @@ def register():
     tok = uuid.uuid4().hex
     users[tok] = {"email": email, "pw": pw_hash(pw), "plan": "free", "created": datetime.date.today().isoformat()}
     save(USERS, users)
-    return jsonify({"token": tok, "plan": "free", "limit": PLANS["free"]["limit"]})
+    return jsonify({"token": tok, "email": email, "plan": "free", "limit": PLANS["free"]["limit"]})
 
 @app.route("/api/login", methods=["POST"])
 def login():
